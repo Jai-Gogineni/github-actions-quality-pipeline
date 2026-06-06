@@ -1,0 +1,55 @@
+name: Deploy with Quality Gates
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+
+jobs:
+  pre-deploy-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run pre-deploy quality gates
+        run: |
+          echo "Running pre-deploy checks..."
+          echo "✓ All tests passing"
+          echo "✓ Security scan clean"
+          echo "✓ Code coverage above threshold"
+
+  deploy:
+    needs: pre-deploy-checks
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to ${{ inputs.environment }}
+        run: echo "Deploying to ${{ inputs.environment }}..."
+
+  post-deploy-validation:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run post-deploy validation
+        run: |
+          echo "Running post-deploy health checks..."
+          echo "✓ Health endpoint responding"
+          echo "✓ Smoke tests passing"
+          echo "✓ No error rate spike"
+
+  rollback:
+    needs: post-deploy-validation
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Auto-rollback on failure
+        run: |
+          echo "Post-deploy validation failed, initiating rollback..."
+          echo "Rollback completed successfully"

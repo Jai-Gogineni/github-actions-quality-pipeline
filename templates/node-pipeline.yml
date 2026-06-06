@@ -1,0 +1,18 @@
+# Template: Node.js Quality Pipeline
+# Usage: Copy to .github/workflows/ in your Node.js project
+
+name: Node.js Quality Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality:
+    uses: Jai-Gogineni/github-actions-quality-pipeline/.github/workflows/quality-pipeline.yml@main
+    with:
+      language: node
+      node-version: "20"
+      run-security-scan: true

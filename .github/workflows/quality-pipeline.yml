@@ -1,0 +1,91 @@
+name: Quality Pipeline (Reusable)
+
+on:
+  workflow_call:
+    inputs:
+      language:
+        description: "Project language (node, python)"
+        required: true
+        type: string
+      node-version:
+        description: "Node.js version"
+        required: false
+        type: string
+        default: "20"
+      python-version:
+        description: "Python version"
+        required: false
+        type: string
+        default: "3.11"
+      run-security-scan:
+        description: "Run security scanning"
+        required: false
+        type: boolean
+        default: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        if: inputs.language == 'node'
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+
+      - name: Setup Python
+        if: inputs.language == 'python'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python-version }}
+
+      - name: Install dependencies (Node)
+        if: inputs.language == 'node'
+        run: npm ci
+
+      - name: Install dependencies (Python)
+        if: inputs.language == 'python'
+        run: pip install -r requirements.txt
+
+      - name: Lint
+        run: ./scripts/lint.sh
+
+  test:
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        if: inputs.language == 'node'
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+
+      - name: Setup Python
+        if: inputs.language == 'python'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python-version }}
+
+      - name: Install dependencies (Node)
+        if: inputs.language == 'node'
+        run: npm ci
+
+      - name: Install dependencies (Python)
+        if: inputs.language == 'python'
+        run: pip install -r requirements.txt
+
+      - name: Test
+        run: ./scripts/test.sh
+
+  security:
+    if: inputs.run-security-scan
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Security Scan
+        run: ./scripts/security-scan.sh
